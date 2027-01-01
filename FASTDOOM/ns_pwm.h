@@ -3,7 +3,12 @@
 
 #define MONO_8BIT 0
 
+#if defined(PC98)
+#include "ns_pc98.h"
+#define PCSpeaker_PWM_SampleRate g_pc98s_rate
+#else
 #define PCSpeaker_PWM_SampleRate 16000
+#endif
 
 enum PCSpeaker_PWM_Errors
 {

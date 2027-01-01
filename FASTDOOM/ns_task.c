@@ -15,6 +15,9 @@
 #include "fastmath.h"
 #include "ns_dpmi.h"
 #include "z_zone.h"
+#if defined(PC98)
+#include "ns_pc98.h"
+#endif
 
 #ifdef LOCKMEMORY
 #include "ns_dpmi.h"
@@ -48,6 +51,10 @@ static task *TaskList = &HeadTask;
 static void(__interrupt __far *OldInt8)(void);
 
 static volatile long TaskServiceRate = 0x10000L;
+#if defined(PC98)
+static long TS_ClockBase = 2457600L;
+static unsigned char TS_OldMask;
+#endif
 static volatile long TaskServiceCount = 0;
 
 #ifndef NOINTS
@@ -118,6 +125,14 @@ static void TS_SetClockSpeed(long speed)
 
     flags = DisableInterrupts();
 
+#if defined(PC98)
+    if (speed <= 0)
+        speed = 0x10000L;
+    while (speed > 0xffffL)
+        speed = (speed + 1) >> 1;
+    TaskServiceRate = speed;
+    PC98S_SetTimer(speed);
+#else
     if ((speed > 0) && (speed < 0x10000L))
     {
         TaskServiceRate = speed;
@@ -130,6 +145,7 @@ static void TS_SetClockSpeed(long speed)
     outp(0x43, 0x36);
     outp(0x40, TaskServiceRate);
     outp(0x40, TaskServiceRate >> 8);
+#endif
 
     RestoreInterrupts(flags);
 }
@@ -139,11 +155,24 @@ static long TS_SetTimer(long TickBase)
     long speed;
 
     // VITI95: OPTIMIZE
+#if defined(PC98)
+    speed = TS_ClockBase / TickBase;
+    {
+        long eff = speed;
+        while (eff > 0xffffL)
+            eff = (eff + 1) >> 1;
+        if (eff < TaskServiceRate)
+        {
+            TS_SetClockSpeed(speed);
+        }
+    }
+#else
     speed = 1192030L / TickBase;
     if (speed < TaskServiceRate)
     {
         TS_SetClockSpeed(speed);
     }
+#endif
 
     return (speed);
 }
@@ -156,7 +185,11 @@ static void TS_SetTimerToMaxTaskRate(void)
 
     flags = DisableInterrupts();
 
+#if defined(PC98)
+    MaxServiceRate = 0x7fffffffL;
+#else
     MaxServiceRate = 0x10000L;
+#endif
 
     ptr = TaskList->next;
     while (ptr != TaskList)
@@ -214,6 +247,9 @@ static void __interrupt __far TS_ServiceSchedule(void)
     // restore stack
     SetStack(oldStackSelector, oldStackPointer);
 
+#if defined(PC98)
+    OutByte00h(0x20);
+#else
     TaskServiceCount += TaskServiceRate;
     if (TaskServiceCount > 0xffffL)
     {
@@ -222,6 +258,7 @@ static void __interrupt __far TS_ServiceSchedule(void)
     }
 
     OutByte20h(0x20);
+#endif
 
     TS_InInterrupt = FALSE;
 }
@@ -234,6 +271,9 @@ static void __interrupt __far TS_ServiceScheduleIntEnabled(void)
     task *next;
 
     TS_TimesInInterrupt++;
+#if defined(PC98)
+    OutByte00h(0x20);
+#else
     TaskServiceCount += TaskServiceRate;
     if (TaskServiceCount > 0xffffL)
     {
@@ -242,6 +282,7 @@ static void __interrupt __far TS_ServiceScheduleIntEnabled(void)
     }
 
     OutByte20h(0x20);
+#endif
 
     if (TS_InInterrupt)
     {
@@ -351,10 +392,18 @@ static int TS_Startup(
 #endif
 
         OldInt8 = _dos_getvect(0x08);
-#ifdef NOINTS
+#if defined(PC98)
+        PC98S_HookTimer(TS_ServiceSchedule);
+#elif defined(NOINTS)
         _dos_setvect(0x08, TS_ServiceSchedule);
 #else
         _dos_setvect(0x08, TS_ServiceScheduleIntEnabled);
+#endif
+
+#if defined(PC98)
+        TS_ClockBase = (*(unsigned char *)0x501 & 0x80) ? 1996800L : 2457600L;
+        TS_OldMask = inp(0x02);
+        outp(0x02, TS_OldMask & 0xfe);
 #endif
 
         TS_Installed = TRUE;
@@ -379,6 +428,9 @@ void TS_Shutdown(
 
         TS_SetClockSpeed(0);
 
+#if defined(PC98)
+        outp(0x02, (inp(0x02) & 0xfe) | (TS_OldMask & 0x01));
+#endif
         _dos_setvect(0x08, OldInt8);
 
         deallocateTimerStack(StackPointer - (kStackSize-sizeof(long)));

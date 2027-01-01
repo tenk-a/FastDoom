@@ -66,6 +66,10 @@ short W_GetNumForName(char *name);
 #define W_LumpLength(lump) lumpinfo[lump].size
 
 void W_ReadLump(int lump, void *dest);
+#if defined(PC98)
+void W_ReadLumpHead(int lump, void *dest, int size);
+void W_ReadBlock(int handle, int position, void *dest, int size);
+#endif
 
 void *W_CacheLumpNum(int lump, byte tag);
 

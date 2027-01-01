@@ -323,6 +323,66 @@ void W_ReadLump(int lump,
         close(handle);
 }
 
+#if defined(PC98)
+//
+// W_ReadBlock
+// Reads a part of a WAD file, which may hold several lumps.
+//
+void W_ReadBlock(int handle, int position, void *dest, int size)
+{
+    lseek(handle, position, SEEK_SET);
+    read(handle, dest, size);
+}
+
+//
+// W_ReadLumpHead
+// Reads the first bytes of a lump, without caching the lump.
+//
+#define HEADBUFSIZE 4096
+
+void W_ReadLumpHead(int lump, void *dest, int size)
+{
+    static byte buffer[HEADBUFSIZE];
+    static int bufhandle = -1;
+    static int bufposition;
+    static int buflength;
+    lumpinfo_t *l;
+    int offset;
+
+    l = lumpinfo + lump;
+    memset(dest, 0, size);
+
+    if (size > l->size)
+        size = l->size;
+
+    if (l->handle == -1)
+    {
+        memcpy(dest, W_CacheLumpNum(lump, PU_CACHE), size);
+        return;
+    }
+
+    if (size > HEADBUFSIZE - 512)
+    {
+        lseek(l->handle, l->position, SEEK_SET);
+        read(l->handle, dest, size);
+        return;
+    }
+
+    offset = l->position - bufposition;
+
+    if (l->handle != bufhandle || offset < 0 || offset + size > buflength)
+    {
+        bufhandle = l->handle;
+        bufposition = l->position & ~511;
+        offset = l->position - bufposition;
+        lseek(bufhandle, bufposition, SEEK_SET);
+        buflength = read(bufhandle, buffer, HEADBUFSIZE);
+    }
+
+    memcpy(dest, buffer + offset, size);
+}
+#endif
+
 //
 // W_CacheLumpNum
 //

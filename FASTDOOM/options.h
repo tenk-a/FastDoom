@@ -1,7 +1,7 @@
 #ifndef __OPTIONS__
 #define __OPTIONS__
 
-#if defined(MODE_X) || defined(MODE_Y) || defined(MODE_Y_HALF) || defined(MODE_VBE2_DIRECT) || defined(MODE_13H) || defined(MODE_VBE2) || defined(MODE_CGA) || defined(MODE_CVB) || defined(MODE_CGA_BW) || defined(MODE_PCP) || defined(MODE_EGA) || defined(MODE_PGC)
+#if !defined(PC98) && (defined(MODE_X) || defined(MODE_Y) || defined(MODE_Y_HALF) || defined(MODE_VBE2_DIRECT) || defined(MODE_13H) || defined(MODE_VBE2) || defined(MODE_CGA) || defined(MODE_CVB) || defined(MODE_CGA_BW) || defined(MODE_PCP) || defined(MODE_EGA) || defined(MODE_PGC))
 #define SUPPORTS_HERCULES_AUTOMAP
 #endif
 
@@ -33,6 +33,8 @@
 #define FD_MODE_NAME "VGA mode X 320x240 256 colors"
 #elif defined(MODE_Y_HALF)
 #define FD_MODE_NAME "VGA mode Y 320x100 256 colors"
+#elif defined(MODE_13H) && defined(PC98)
+#define FD_MODE_NAME "PC-98 256 colors 320x200"
 #elif defined(MODE_13H)
 #define FD_MODE_NAME "VGA mode 13h 320x200 256 colors"
 #elif defined(MODE_VBE2)

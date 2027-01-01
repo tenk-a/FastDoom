@@ -1,0 +1,464 @@
+                                                                          
+ ######## ######## ######## ######## ######## ######## ######## ###    ###  
+ ###      ###  ### ###  ### ######## ###  ### ###  ### ###  ### ##########  
+ ###      ###  ### ####       ####   ###  ### ###  ### ###  ### ##########  
+ ######   ########   ######   ####   ###  ### ###  ### ###  ### ##########  
+ ###      ########      ###   ####   ###  ### ###  ### ###  ### ##########  
+ ###       ##  ### ########   ####   ######## ###  ### ###  ### ### ## ###  
+ ###           #     ###      #      ######   #### ### #### ###   #    ###  
+ ###                                 ###       ######   ######         ###  
+ #                                                #       #              #  
+
+ バージョン
+ ----------
+ 1.4.0
+
+ 概要
+ ----
+
+ FastDoom は、@nukeykt の PCDoom をもとにした DOS 用の Doom 移植版です。
+ 386/486 のパソコンで、できるだけ速く動かすことを目標にしています。
+
+ https://github.com/viti95/FastDoom
+
+ 動機
+ ----
+
+ オリジナルの Doom は、1993 年の発売当時、高性能なマシンが必要でした。
+ きちんと動かすには 486 が必須で、メモリは 8 MB 以上、ビデオカードは
+ VESA ローカルバスのものが要りました。1993 年にその構成のマシンは、とても
+ 高価でした。386 のパソコンでは、低解像度で画面を小さくしても、ゲームは
+ かなり遅いものでした。私がこのプロジェクトを始めたのは 2020 年 4 月、
+ COVID-19 にかかったあとで、Doom の発売から 27 年近くたっていました。
+ 病状はとても重く、回復してから、誰かが Doom をすべての 386 パソコンで
+ 快適に動くようにして、持ち主が自分のマシンを誇れるようにしなければ、と
+ 思ったのです。
+
+ 最低動作環境
+ ------------
+
+ CPU:          386SX 16 MHz
+ メモリ:       4 MB (これより少なくても起動はしますが、メモリ不足で
+               不規則にクラッシュすることがあります)
+ ビデオカード: ISA 8 ビットの Hercules、CGA、EGA、VGA のいずれか。
+               きれいに表示するには、高速な VGA カードをお勧めします。
+               MDA、Plantronics Colorplus、Sigma Color 400、
+               Hercules InColor にも対応しています
+ 操作:         キーボード (マウス推奨)
+
+ 対応する IWAD
+ -------------
+
+ 次の IWAD は、ファイル名とバージョンが正しければ動作を保証します。
+
+  DOOM 製品版 (3 エピソード) -> DOOM.WAD (v1.9、11159840 バイト)
+  DOOM シェアウェア版 (1 エピソード) -> DOOM1.WAD (v1.9、4196020 バイト)
+  Ultimate DOOM (4 エピソード) -> DOOMU.WAD (v1.9、12408292 バイト)
+  DOOM II -> DOOM2.WAD (v1.9、14604584 バイト)
+  Final DOOM The Plutonia Experiment -> PLUTONIA.WAD (v1.9、17420824
+                                              または 18240172 バイト)
+  Final DOOM TNT Evilution -> TNT.WAD (v1.9、18195736 または
+                                       18654796 バイト)
+  FreeDoom Phase 1 -> FREEDM1.WAD (実験的な対応)
+  FreeDoom Phase 2 -> FREEDM2.WAD (実験的な対応)
+
+ ほかのバージョンでは、問題が起きたり正しく動かなかったりすることが
+ あります。IWAD は、上のファイル名にリネームしてください。
+
+ 対応ハードウェア
+ ----------------
+
+ CPU: i386 の 32 ビット命令に対応した x86 プロセッサ
+ ビデオカード: MDA、Hercules、CGA、EGA、VGA、Plantronics ColorPlus、
+               Sigma Color 400、Hercules InColor、SVGA (VBE)、
+               IBM PGC
+ サウンドカード (効果音):
+               Sound Blaster、PC スピーカ、Disney Sound Source、
+               Gravis Ultrasound、Pro Audio Spectrum、COVOX LPT DAC、
+               Creative Music System、Tandy 3-voice、OPL2LPT、
+               OPL3LPT、Ensoniq Soundscape、Adlib、Adlib Gold、
+               Windows Sound System
+ ミュージックカード (音楽):
+               Sound Blaster (OPL2、OPL3)、Adlib、MIDI、
+               Gravis Ultrasound、Sound Blaster AWE32、OPL2LPT、
+               OPL3LPT、オーディオ CD (MSCDEX)、
+               PCM 音楽 (サウンドカードで再生)、Ensoniq Soundscape、
+               シリアル MIDI、DreamBlaster S2P、Roland MT-32、
+               Roland SC-55、Yamaha MU80、Yamaha TG300、
+               IBM PC Music Feature、ESS ESFM
+
+ 実行ファイル
+ ------------
+
+ * FDOOM.EXE    => Mode Y。オリジナルの Doom と同じ。VGA カードが必要。
+ * FDOOMX.EXE   => Mode X、解像度 320x240。
+ * FDOOMH.EXE   => Mode Y の縦半分、解像度 320x100。
+ * FDOOM13H.EXE => Mode 13h。Heretic / Hexen と同じ。MCGA のビデオカード
+                   でも動く。
+ * FDOOMINC.EXE => Hercules InColor 320x200 (16 色)
+ * FDOOMCGA.EXE => CGA 320x200 4 色
+ * FDOOMEGA.EXE => EGA 320x200 16 色
+ * FDOOMBWC.EXE => CGA 640x200 モノクロ
+ * FDOOMHGC.EXE => Hercules 640x400 モノクロ
+ * FDOOMT1.EXE  => 40x25 16 色テキストモード
+ * FDOOMT12.EXE => 40x25 16 色テキストモード (仮想解像度 40x50)
+ * FDOOMT25.EXE => 80x25 16 色テキストモード (仮想解像度 80x50)
+ * FDOOMT50.EXE => 80x50 16 色テキストモード
+ * FDOOMT43.EXE => 80x43 16 色テキストモード (EGA カードのみ)
+ * FDOOMVBR.EXE => VBE 2.0 カード用。リアルモードを使う (標準。互換性が
+                   高い)。
+ * FDOOMVBD.EXE => LFB のある VBE 2.0 カード用 (トリプルバッファ)。
+                   Mode Y と同じように、すべてビデオカードに直接描画する。
+ * FDOOMPCP.EXE => Plantronics ColorPlus カード用。320x200 16 色。
+ * FDOOMCVB.EXE => CGA コンポジットモード。160x200 16 色。
+ * FDOOMC16.EXE => CGA 160x100 16 色
+ * FDOOMMDA.EXE => MDA 80x25 テキストモード。内部解像度 80x50。
+                   とても雑な作りで、まともに遊べるのは (映画マトリックスの)
+                   ネオくらい。
+ * FDOOMCDA.EXE => MDA カラー 80x25 テキストモード (仮想解像度 80x50)。
+                   リビジョン 0 と改造したカードだけで動く
+ * FDOOMCAH.EXE => CGA ANSI from Hell (320x100、16 色)
+ * FDOOM512.EXE => CGA「512 色」コンポジットモード (80x100)
+ * FDOOM400.EXE => Sigma Color 400 (320x200、16 色)
+ * FDM240R.EXE  => VESA 320x240 バックバッファ描画
+ * FDM240D.EXE  => VESA 320x240 直接描画
+ * FDM300R.EXE  => VESA 400x300 バックバッファ描画
+ * FDM300D.EXE  => VESA 400x300 直接描画
+ * FDM384R.EXE  => VESA 512x384 バックバッファ描画
+ * FDM384D.EXE  => VESA 512x384 直接描画
+ * FDM400R.EXE  => VESA 640x400 バックバッファ描画
+ * FDM400D.EXE  => VESA 640x400 直接描画
+ * FDM480R.EXE  => VESA 640x480 バックバッファ描画
+ * FDM480D.EXE  => VESA 640x480 直接描画
+ * FDM600R.EXE  => VESA 800x600 バックバッファ描画
+ * FDM600D.EXE  => VESA 800x600 直接描画
+ * FDM768R.EXE  => VESA 1024x768 バックバッファ描画
+ * FDM768D.EXE  => VESA 1024x768 直接描画
+ * FDM800R.EXE  => VESA 1280x800 バックバッファ描画
+ * FDM800D.EXE  => VESA 1280x800 直接描画
+ * FDM1024R.EXE => VESA 1280x1024 バックバッファ描画
+ * FDM1024D.EXE => VESA 1280x1024 直接描画
+ * FDM1200R.EXE => VESA 1600x1200 バックバッファ描画
+ * FDM1200D.EXE => VESA 1600x1200 直接描画
+ * FDMVT100.EXE => VT100 端末への出力 (シリアルポート、表示のみ)
+ * FDOOMPGC.EXE => IBM PGC 640x480 256 色
+ * FDSTART.EXE  => テキストモードのランチャ。FastDoom の各実行ファイルと
+                   FDSETUP をメニューから選べる。ベンチマークも実行できる
+ * FDSETUP.EXE  => 操作とサウンドカードの設定ツール
+
+ コマンドラインオプション
+ ------------------------
+
+ -respawn => Nightmare と同じように、モンスターを復活させる
+ -fast => Nightmare と同じように、モンスターを速くする
+ -potato => 描画の細かさを potato にする (80x200)
+ -low => 描画の細かさを low にする (160x200)
+ -high => 描画の細かさを high にする (320x200)
+ -cga => CGA カードでのテキストモードの問題を直す
+ -pagefix => 新しめの VGA カードでのテキストモード (80x50、80x100) の
+             問題を直す
+ -reverseStereo => 音の左右を入れ替える
+ -export => timedemo の結果を BENCH.SLK に保存する
+ -size XX => 画面の大きさを指定する
+ -file => 外部の PWAD を読み込む
+ -playdemo XX => 保存したデモを再生する
+ -timedemo XX => 保存したデモで速度を測る
+ -skill X => 難易度を選ぶ
+ -episode X => 指定したエピソードから始める
+ -warp XX => 指定した面から始める
+ -fps => ゲーム中にフレームレート (FPS) を表示する
+ -flatterSpan => 床と天井を単色で描く (距離による明暗あり)
+ -flatSpan => 床と天井を単色で描く (距離による明暗なし)
+ -flatsky => 空を単色で描く
+ -flatInv => 半透明の敵、プレイヤー、アイテムを、ゆらぎなしで描く
+ -flatsaturn => 半透明の敵、プレイヤー、アイテムを、黒の網目で描く
+ -saturn => 半透明の敵、プレイヤー、アイテムを、網目で描く
+ -translucent => 半透明の敵、プレイヤー、アイテムを、本当の半透明で描く
+ -mono => 音をモノラルにする
+ -near => 近くのアイテムだけを描く
+ -nomelt => 画面が溶けるような切り替え効果をなくす (386 向け)
+ -vsync => 画面の更新を VSync に合わせる
+ -defSpan => 床と天井の最適化を使わない
+ -defSky => 空の最適化を使わない
+ -defInv => 半透明のものの最適化を使わない
+ -far => 遠くのスプライトも省かずに描く
+ -stereo => 音をステレオにする
+ -melt => 画面が溶けるような切り替え効果を使う
+ -novsync => VSync に合わせない
+ -nofps => ゲーム中の FPS 表示を消す
+ -record => プレイ中の操作をデモとして保存する
+ -loadgame => セーブデータを読み込む (0〜5)
+ -maxdemo => 記録するデモの最大サイズを指定する
+ -nomouse => マウスを使わない
+ -nosound => 効果音と音楽をすべて使わない
+ -nosfx => 効果音を使わない
+ -nomusic => 音楽を使わない
+ -config XX => 別の設定ファイルを読み込む
+ -disabledemo => 自動で始まるデモを再生しない
+ -debugCard2 => FPS をデバッグカードに表示する (2 桁、ポート 0x80)
+ -debugCard4 => FPS をデバッグカードに表示する (4 桁、ポート 0x80)
+ -fixDAC => VGA カードでパレットが乱れる問題を直す
+ -hercmap => オートマップを Hercules に表示する (ビデオカードが 2 枚必要)
+ -snow => IBM CGA カードの画面のちらつき (スノー) を直す
+ -palette1 => CGA 320x200 4 色モードで、黒・シアン・マゼンタ・白の
+              パレットを使う
+ -complevel X => 互換レベルを指定する。対応する互換レベル:
+                 2 - Doom 1.9 (Doom II も同じ)
+                 3 - Ultimate Doom
+                 4 - Final Doom
+ -gamemode X => ゲームの種類を選ぶ ("shareware"、"registered"、
+                "commercial"、"retail")
+ -gamemission X => ゲームの内容を選ぶ ("doom"、"doom2"、"tnt"、
+                   "plutonia")
+ -iwad X => IWAD ファイルを読み込む
+ -preload => IWAD をあらかじめメモリに読み込む
+ -sbk X => AWE32/AWE64 用の SBK サウンドフォントを読み込む
+ -benchmark file XX YY => ベンチマーク設定 YY を使って、デモ XX で複数の
+                          ベンチマークを実行する
+ -benchmark single XX => デモ XX でベンチマークを実行し、結果を SYLK
+                         ファイルに保存する
+ -advanced => ベンチマークでフレーム時間を解析する。"-benchmark" と一緒に
+              使ったときだけ有効
+ -umc486 => UMC Green 486 用のコードを使う
+ -i486 => Intel 486 用のコードを使う
+ -cy386 => 386SLC/386DLC 用のコードを使う
+ -cy486 => Cyrix Cx486 用のコードを使う
+ -386dx => Intel 386DX 用のコードを使う
+ -386sx => Intel 386SX 用のコードを使う
+ -cy5x86 => Cyrix 5x86 用のコードを使う
+ -cy6x86 => Cyrix 6x86 用のコードを使う
+ -cy6x86mx => Cyrix 6x86 用のコードを使う
+ -k5 => AMD K5 用のコードを使う
+ -k6 => AMD K6 用のコードを使う
+ -mp6 => Rise mP6 用のコードを使う
+ -winchip => IDT Winchip 用のコードを使う
+ -pentium => Intel Pentium P5、P54C 用のコードを使う
+ -pentiumP54CS => Intel Pentium P54CS 用のコードを使う
+ -pentiumMMX => Intel Pentium MMX 用のコードを使う
+ -pentiumII => Intel Pentium II 用のコードを使う
+ -limitram 32768 => 使うメモリを最大 32MB に制限する
+ -freeram 128 => 128 KB を空けておく
+ -uncapped => FPS の上限をなくす (35 fps を超えられる)
+ -capped => FPS に上限を付ける (最大 35 fps)
+ -8bpp => (VBE2 モードのみ) 1 ピクセル 8 ビットのビデオモードを使う
+ -15bpp => (VBE2 モードのみ) 1 ピクセル 15 ビットのビデオモードを使う
+ -16bpp => (VBE2 モードのみ) 1 ピクセル 16 ビットのビデオモードを使う
+ -24bpp => (VBE2 モードのみ) 1 ピクセル 24 ビットのビデオモードを使う
+ -32bpp => (VBE2 モードのみ) 1 ピクセル 32 ビットのビデオモードを使う
+ -noLFB => (VBE2 モードのみ) リニアフレームバッファのビデオモードを
+           使わない。遅くなるので、互換性に問題があるときだけ使う
+ -scale <幅> <高さ> => (VBE2 のバックバッファ描画のみ) VESA の解像度を
+                       指定し、バックバッファを整数倍に拡大して収める。
+                       ドットの形が崩れず、余った部分は黒い枠になる。
+ -xt => XT キーボードに対応する
+
+ 制限 / 既知の不具合
+ -------------------
+ * Gravis UltraSound は、IRQ が 7 以下でないと動きません。Apogee Sound
+   System の制限です。
+ * 一部の実行ファイルは、'-snow' を付けても IBM CGA カードで画面が
+   ちらつきます (スノー)。技術的な制限によるものです。
+ * FPS をデバッグカードに表示するとき、Sound Blaster を使っていると、値が
+   おかしくなったり、音に問題が出たりすることがあります。ポート 0x80 が
+   DMA 転送にも使われるためです。
+ * SBEMU で音が出ない: FastDoom を使うには、先に VCPI を無効にする必要が
+   あります。FastDoom を起動する前に 'jemmex.exe novcpi' を実行して
+   ください。
+ * 古い VGA カードでは、パレットを変えるときに画面がちらつくことが
+   あります (スノー)。VSYNC を待ってからパレットを変える必要がある
+   カードです。'-fixDAC' オプションで直ります。
+ * 新しめの VGA カードでは、80x50 テキストモードの表示が崩れることが
+   あります。ビデオページの大きさが古いカードと違うためです。'-pagefix'
+   オプションで直ります。
+ * VBE2 の直接描画 (fdm***d.exe と fdoomvbd.exe) は、15、16、24、32 ビットの
+   ビデオモードに対応していません。
+ * バックバッファを使う高解像度モードの一部は、AMD K6 と Cyrix 6x86 では、
+   壁に近づくととても遅くなります。Doom エンジンの壁の描き方が、CPU の
+   キャッシュに向いていないためです。これらの CPU では、VBE2 の直接描画の
+   ほうが速度が安定します。
+ * 一部の Cyrix の CPU では、CPU の機能を正しく判別できません。CPUID 命令が
+   初期状態で無効になっているためです。FastDoom を起動する前に、外部の
+   ツールで CPUID 命令を有効にしてください。
+
+ PCM 音楽の形式
+ --------------
+
+ PCM 音楽は符号なし 8 ビット PCM で、周波数は 11025、22050、44100 Hz に
+ 対応しています。
+
+ RAW 形式への変換には SOX を使います。例:
+
+ sox D_E1M1.ogg -r 44100 -e unsigned -b 8 -c 1 MUS_1.RAW
+
+ 音楽を置くフォルダは次のとおりです。
+ * Doom:     \MUSIC\DOOM1\MUS_*.RAW
+ * Doom2:    \MUSIC\DOOM2\MUS_*.RAW
+ * TNT:      \MUSIC\TNT\MUS_*.RAW
+ * Plutonia: \MUSIC\PLUTONIA\MUS_*.RAW
+
+ PCM 音楽 / オーディオ CD のトラック番号
+ ---------------------------------------
+
+ Doom Shareware / Doom / Ultimate Doom
+
+ 1: mus_e1m1
+ 2: mus_e1m2
+ 3: mus_e1m3
+ 4: mus_e1m4
+ 5: mus_e1m5
+ 6: mus_e1m6, mus_e3m6
+ 7: mus_e1m7, mus_e2m5, mus_e3m5
+ 8: mus_e1m8, mus_e3m4
+ 9: mus_e1m9, mus_e3m9
+ 10: mus_e2m1
+ 11: mus_e2m2
+ 12: mus_e2m3, mus_inter
+ 13: mus_e2m4
+ 14: mus_e2m6
+ 15: mus_e2m7, mus_e3m7
+ 16: mus_e2m8
+ 17: mus_e2m9, mus_e3m1
+ 18: mus_e3m2
+ 19: mus_e3m3
+ 20: mus_e3m8
+ 21: mus_intro, mus_introa
+ 22: mus_bunny
+ 23: mus_victor
+
+ Doom 2
+
+ 1: mus_runnin - MAP1, mus_stlks2 - MAP11, mus_runni2 - MAP15
+ 2: mus_stalks - MAP2, mus_stlks3 - MAP17
+ 3: mus_countd - MAP3, mus_count2 - MAP21
+ 4: mus_betwee - MAP4
+ 5: mus_doom - MAP5, mus_doom2 - MAP13
+ 6: mus_the_da - MAP6, mus_theda2 - MAP12, mus_theda3 - MAP24
+ 7: mus_shawn - MAP7, mus_shawn2 - MAP19, mus_shawn3 - MAP29
+ 8: mus_ddtblu - MAP8, mus_ddtbl2 - MAP14, mus_ddtbl3 - MAP22
+ 9: mus_in_cit - MAP9
+ 10: mus_dead - MAP10, mus_dead2 - MAP16
+ 11: mus_romero - MAP18, mus_romer2 - MAP27
+ 12: mus_messag - MAP20, mus_messg2 - MAP26
+ 13: mus_ampie - MAP23
+ 14: mus_adrian - MAP25
+ 15: mus_tense - MAP28
+ 16: mus_openin - MAP30
+ 17: mus_evil - MAP31
+ 18: mus_ultima - MAP32
+ 19: mus_read_m
+ 20: mus_dm2ttl
+ 21: mus_dm2int
+
+ TNT: Evilution
+
+ 1: mus_runnin - MAP1, mus_in_cit - MAP9
+ 2: mus_stalks - MAP2, mus_runni2 - MAP15
+ 3: mus_countd - MAP3
+ 4: mus_betwee - MAP4, mus_doom2 - MAP13, mus_shawn3 - MAP29
+ 5: mus_doom - MAP5, mus_stlks3 - MAP17
+ 6: mus_the_da - MAP6
+ 7: mus_shawn - MAP7
+ 8: mus_ddtblu - MAP8, mus_romer2 - MAP27, mus_openin - MAP30
+ 9: mus_dead - MAP10, mus_romero - MAP18
+ 10: mus_stlks2 - MAP11
+ 11: mus_theda2 - MAP12
+ 12: mus_ddtbl2 - MAP14
+ 13: mus_dead2 - MAP16, mus_messg2 - MAP26
+ 14: mus_shawn2 - MAP19
+ 15: mus_messag - MAP20
+ 16: mus_count2 - MAP21, mus_ultima - MAP32
+ 17: mus_ddtbl3 - MAP22, mus_tense - MAP28
+ 18: mus_ampie - MAP23
+ 19: mus_theda3 - MAP24
+ 20: mus_adrian - MAP25
+ 21: mus_evil - MAP31, mus_dm2int
+ 22: mus_read_m
+ 23: mus_dm2ttl
+
+ The Plutonia Experiment
+
+ 1: mus_runnin - MAP1
+ 2: mus_stalks - MAP2
+ 3: mus_countd - MAP3
+ 4: mus_betwee - MAP4
+ 5: mus_doom - MAP5
+ 6: mus_the_da - MAP6, mus_evil - MAP31
+ 7: mus_shawn - MAP7, mus_romer2 - MAP27
+ 8: mus_ddtblu - MAP8, mus_tense - MAP28
+ 9: mus_in_cit - MAP9
+ 10: mus_dead - MAP10, mus_romero - MAP18
+ 11: mus_stlks2 - MAP11
+ 12: mus_theda2 - MAP12
+ 13: mus_doom2 - MAP13
+ 14: mus_ddtbl2 - MAP14, mus_ultima - MAP32
+ 15: mus_runni2 - MAP15
+ 16: mus_dead2 - MAP16
+ 17: mus_stlks3 - MAP17, mus_shawn3 - MAP29
+ 18: mus_shawn2 - MAP19
+ 19: mus_messag - MAP20, mus_messg2 - MAP26
+ 20: mus_count2 - MAP21, mus_read_m
+ 21: mus_ddtbl3 - MAP22
+ 22: mus_ampie - MAP23
+ 23: mus_theda3 - MAP24
+ 24: mus_adrian - MAP25
+ 25: mus_openin - MAP30
+ 26: mus_dm2ttl
+ 27: mus_dm2int
+
+ 作者
+ ----
+
+ ViTi95
+
+ 協力者 (順不同)
+ ---------------
+
+ JNechaevsky
+ RamonUnch
+ PickledDog
+ FrenkelS
+ jsmolina
+ deat322
+ AXDOOMER
+ bnied
+ Tronix286
+ noop0x90
+ DeathEgg
+ CarlosTex
+ FreddoUK
+ maximilien-noal
+ ghderty
+ appiah4
+ Redneckerz
+ javiergutierrezchamorro
+ SpitFire-666
+ Optimus6128
+ Shogun38
+ viciious
+ cher-nov
+ neuralnetworkz
+ Ethaniel-404
+ zokum-no
+ FavoritoHJS
+ rasz_pl
+ Doug Johnson
+ efliks
+ crazii
+ tigrouind
+ DiSCATTe
+
+ ほかにも、いま思い出せない人がきっといます。このリストに載っていない
+ 方は、連絡してください :)
+
+ 不具合の報告
+ ------------
+
+ 不具合を見つけたら、FastDoom の GitHub に報告してください。
+ できるだけ早く直します!
+
+ https://github.com/viti95/FastDoom/issues
+
+ ライセンス
+ ----------
+
+ FastDoom は GPLv2 ライセンスで公開しています

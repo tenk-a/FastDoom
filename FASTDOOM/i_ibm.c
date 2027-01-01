@@ -68,6 +68,10 @@
 #include "i_vga13h.h"
 #endif
 
+#if defined(PC98)
+#include "i_pc98.h"
+#endif
+
 #if defined(MODE_PCP)
 #include "i_pcp.h"
 #endif
@@ -746,7 +750,9 @@ void I_InitGraphics(void)
     VGA_X_InitGraphics();
 #endif
 
-#if defined(MODE_13H)
+#if defined(MODE_13H) && defined(PC98)
+    PC98_InitGraphics();
+#elif defined(MODE_13H)
     VGA_13H_InitGraphics();
 #endif
 
@@ -794,7 +800,7 @@ void I_InitGraphics(void)
     PGC_InitGraphics();
 #endif
 
-#if defined(MODE_13H) || defined(MODE_VBE2) || defined(MODE_X) || defined(MODE_Y) || defined(MODE_Y_HALF) || defined(MODE_VBE2_DIRECT)
+#if (defined(MODE_13H) && !defined(PC98)) || defined(MODE_VBE2) || defined(MODE_X) || defined(MODE_Y) || defined(MODE_Y_HALF) || defined(MODE_VBE2_DIRECT)
     VGA_TestFastSetPalette();
 #endif
 
@@ -829,7 +835,9 @@ void I_ShutdownGraphics(void)
         I_FinishHerculesHalfMode();
 #endif
 
-#if !defined(MODE_VT100)
+#if defined(PC98)
+    PC98_ShutdownGraphics();
+#elif !defined(MODE_VT100)
     regs.w.ax = 3;
     int386(0x10, &regs, &regs); // back to text mode
 #endif
@@ -849,6 +857,28 @@ void I_ShutdownGraphics(void)
 #define SC_DOWNARROW 0x50
 #define SC_LEFTARROW 0x4b
 #define SC_RIGHTARROW 0x4d
+
+#if defined(PC98)
+static byte const scantokey98[128] =
+    {
+        27, '1', '2', '3', '4', '5', '6', '7',
+        '8', '9', '0', '-', '=', 92, KEY_BACKSPACE, 9,
+        'q', 'w', 'e', 'r', 't', 'y', 'u', 'i',
+        'o', 'p', '@', '[', 13, 'a', 's', 'd',
+        'f', 'g', 'h', 'j', 'k', 'l', ';', ':',
+        ']', 'z', 'x', 'c', 'v', 'b', 'n', 'm',
+        ',', '.', '/', '_', ' ', 0, KEY_PGDN, KEY_PGUP,
+        KEY_INS, KEY_DEL, KEY_UPARROW, KEY_LEFTARROW, KEY_RIGHTARROW, KEY_DOWNARROW, KEY_HOME, KEY_END,
+        '-', '/', '7', '8', '9', '*', '4', '5',
+        '6', '+', '1', '2', '3', '=', '0', ',',
+        '.', 0, KEY_F11, KEY_F12, 0, 0, 0, 0,
+        0, 0, 0, 0, 0, 0, 0, 0,
+        KEY_PAUSE, 0, KEY_F1, KEY_F2, KEY_F3, KEY_F4, KEY_F5, KEY_F6,
+        KEY_F7, KEY_F8, KEY_F9, KEY_F10, 0, 0, 0, 0,
+        KEY_RSHIFT, 0, 0, KEY_RALT, KEY_RCTRL, 0, 0, 0,
+        0, 0, 0, 0, 0, KEY_RSHIFT, 0, 0
+};
+#endif
 
 byte scantokey[128] =
     {
@@ -883,6 +913,18 @@ void I_StartTic(void)
     //
     // keyboard events
     //
+#if defined(PC98)
+    while (kbdtail < kbdhead)
+    {
+        k = keyboardque[kbdtail & (KBDQUESIZE - 1)];
+        kbdtail++;
+        ev.type = (k & 0x80) != 0;
+        k &= 0x7f;
+        ev.data1 = scantokey98[k];
+        if (ev.data1)
+            D_PostEvent(&ev);
+    }
+#else
     while (kbdtail < kbdhead)
     {
         k = keyboardque[kbdtail & (KBDQUESIZE - 1)];
@@ -919,6 +961,7 @@ void I_StartTic(void)
 
         D_PostEvent(&ev);
     }
+#endif
 }
 
 //
@@ -997,6 +1040,16 @@ void(__interrupt __far *oldkeyboardisr)() = NULL;
 // I_KeyboardISR
 //
 
+#if defined(PC98)
+void __interrupt I_KeyboardISR(void)
+{
+    keyboardque[kbdhead & (KBDQUESIZE - 1)] = InByte41h();
+    kbdhead++;
+    if (InByte43h() & 0x38)
+        OutByte43h(0x16);
+    OutByte00h(0x20);
+}
+#else
 void __interrupt I_KeyboardISR(void)
 {
     // Get the scan code
@@ -1028,6 +1081,7 @@ void __interrupt I_KeyboardISR_XT(void)
 
     OutByte20h(0x20);
 }
+#endif
 
 //
 // I_StartupKeyboard
@@ -1038,7 +1092,11 @@ void I_StartupKeyboard(void)
 
     if (xtCompat) 
     {
+#if defined(PC98)
+        _dos_setvect(0x8000 | KEYBOARDINT, I_KeyboardISR);
+#else
         _dos_setvect(0x8000 | KEYBOARDINT, I_KeyboardISR_XT);
+#endif
     } else {
         _dos_setvect(0x8000 | KEYBOARDINT, I_KeyboardISR);
     }
@@ -1049,7 +1107,9 @@ void I_ShutdownKeyboard(void)
 {
     if (oldkeyboardisr)
         _dos_setvect(KEYBOARDINT, oldkeyboardisr);
+#if !defined(PC98)
     *(short *)0x41c = *(short *)0x41a; // clear bios key buffer
+#endif
 }
 
 //
@@ -1073,7 +1133,11 @@ void I_StartupMouse(void)
     // General mouse detection
     //
     mousepresent = 0;
+#if defined(PC98)
+    if (!M_CheckParm("-mouse"))
+#else
     if (M_CheckParm("-nomouse") || !usemouse)
+#endif
     {
         return;
     }
@@ -1164,6 +1228,9 @@ void I_StartupDPMI(void)
 //
 void I_Init(void)
 {
+#if defined(PC98)
+    PC98_Detect();
+#endif
     printf("Startup DPMI\n");
     I_StartupDPMI();
     printf("Startup Mouse\n");
@@ -1212,8 +1279,10 @@ void I_Error(int line, ...)
     va_end(argptr);
     printf("\n");
 
+#if !defined(PC98)
     if (snd_MusicDevice == snd_CD)
         CD_Exit();
+#endif
 
     exit(1);
 }
@@ -1238,7 +1307,9 @@ void I_Quit(void)
     scr = (byte *)W_CacheLumpName("ENDOOM", PU_CACHE);
 #endif
     I_Shutdown();
-#if !defined(MODE_VT100)
+#if defined(PC98)
+    PC98_ShowEndoom(scr);
+#elif !defined(MODE_VT100)
 #if defined(MODE_HERC) || defined(MODE_MDA) || defined(MODE_INCOLOR) || defined(MODE_COLOR_MDA)
     CopyDWords(scr, (void *)0xb0000, (80 * 25 * 2) / 4);
 #else
@@ -1252,8 +1323,10 @@ void I_Quit(void)
 #endif
     printf("\n");
 
+#if !defined(PC98)
     if (snd_MusicDevice == snd_CD)
         CD_Exit();
+#endif
 
     exit(0);
 }

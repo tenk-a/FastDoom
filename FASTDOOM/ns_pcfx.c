@@ -23,6 +23,23 @@ static int PCFX_VoiceHandle = PCFX_MinVoiceHandle;
 
 int PCFX_Installed = FALSE;
 
+#if defined(PC98)
+static long PCFX_Clock = 2457600L;
+static unsigned long PCFX_Mul = 8436;
+#define PCFX_SpeakerOff() outp(0x37, 0x07)
+
+static void PCFX_SetCount(unsigned long count)
+{
+    if (count > 0xffff)
+        count = 0xffff;
+    outp(0x77, 0x76);
+    outp(0x73, count);
+    outp(0x73, count >> 8);
+}
+#else
+#define PCFX_SpeakerOff() OutByte61h(InByte61h() & 0xfc)
+#endif
+
 int PCFX_Stop(int handle)
 {
     unsigned flags;
@@ -35,7 +52,7 @@ int PCFX_Stop(int handle)
     flags = DisableInterrupts();
 
     // Turn off speaker
-    OutByte61h(InByte61h() & 0xfc);
+    PCFX_SpeakerOff();
 
     PCFX_Sound = NULL;
     PCFX_LengthLeft = 0;
@@ -61,14 +78,19 @@ static void PCFX_Service(task *Task)
             PCFX_LastSample = value;
             if (value)
             {
+#if defined(PC98)
+                PCFX_SetCount((value * PCFX_Mul) >> 12);
+                outp(0x37, 0x06);
+#else
                 OutByte43h(0xb6);
                 OutByte42h(value);
                 OutByte42h(value >> 8);
                 OutByte61h(InByte61h() | 0x3);
+#endif
             }
             else
             {
-                OutByte61h(InByte61h() & 0xfc);
+                PCFX_SpeakerOff();
             }
         }
         if (--PCFX_LengthLeft == 0)
@@ -136,7 +158,7 @@ int PCFX_SetTotalVolume(int volume)
 
     if (volume == 0)
     {
-        OutByte61h(InByte61h() & 0xfc);
+        PCFX_SpeakerOff();
     }
 
     RestoreInterrupts(flags);
@@ -152,6 +174,10 @@ int PCFX_Init(void){
         PCFX_Shutdown();
     }
 
+#if defined(PC98)
+    PCFX_Clock = (*(unsigned char *)0x501 & 0x80) ? 1996800L : 2457600L;
+    PCFX_Mul = (unsigned long)(((long long)PCFX_Clock << 12) / 1193182L);
+#endif
     PCFX_Stop(PCFX_VoiceHandle);
     PCFX_ServiceTask = TS_ScheduleTask(&PCFX_Service, 140, 2, NULL);
     TS_Dispatch();
@@ -167,6 +193,10 @@ int PCFX_Shutdown(void)
     {
         PCFX_Stop(PCFX_VoiceHandle);
         TS_Terminate(PCFX_ServiceTask);
+#if defined(PC98)
+        PCFX_SpeakerOff();
+        PCFX_SetCount(PCFX_Clock / 2000);
+#endif
         PCFX_Installed = FALSE;
     }
 

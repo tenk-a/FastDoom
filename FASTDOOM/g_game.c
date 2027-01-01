@@ -1572,6 +1572,16 @@ void G_DoPlayDemo(void)
 
     usergame = 0;
     demoplayback = 1;
+#if defined(PC98)
+    i = M_CheckParm("-demotics");
+    if (timingdemo && i && i < myargc - 1)
+    {
+        episode = atoi(myargv[i + 1]);
+        for (i = 0; i < episode && demo_p[i * 4] != DEMOMARKER; i++)
+            ;
+        demo_p[i * 4] = DEMOMARKER;
+    }
+#endif
 }
 
 //

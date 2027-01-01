@@ -1,3 +1,93 @@
+# FastDoom for PC-98
+
+
+ほぼほぼ AI (主に Claude Code) 任せの、[FastDoom](https://github.com/viti95/FastDoom)
+(viti95、GPL v2) の 勝手 PC-98 移植です。  
+
+PC-386M の 256 色モードで動いているところを見たくて、
+ついでに PC-9821 256色と、PC-9801全般の 16色対応。  
+
+- PC-9821: PEGC の 256 色。640x400 に 2x2 で出す。
+- PC-386M/386P/486P: 独自の 256 色 (16 色 2 画面 = 8 プレーン) モードを
+  64 色 (6プレーン) または 256 色 (8プレーン) で使う。
+  640x200 ライン表示で横 2 倍。
+- 以外 (あるいは `-16`): PC9801 16 色モードに 2 色の市松のディザで出す。
+  640x200 ライン、`-400` で 640x400。
+- `-8`: デジタル 8 色モードに 2x2 のディザで出す。`-400` で 640x400。
+
+表示、キー、タイマー、効果音あり。BGM は無し。
+
+## 動作環境
+
+- CPU 386 以上。
+- MS-DOS と HIMEM.SYS (EMM386 を組み込むと動かない)。
+- メモリ 4MB 以上 (Freedoom は 8MB 以上)。
+- ハードディスク。WAD が 2HD フロッピーに入らない。
+- [DOS/32A for PC98](https://github.com/tenk-a/dos32a) (`DOS32A.EXE`)。
+- DOOM の WAD (ゲームデータ)。別途用意。
+  フリーのものなら [Freedoom](https://freedoom.github.io/)。
+
+## インストール
+
+1. [リリース](https://github.com/tenk-a/FastDoom/releases)の `fdoom98.7z` をダウンロードして展開。
+2. WAD を `FDOOM98` フォルダにコピー。  
+   Freedoom の場合は、[ダウンロードページ](https://freedoom.github.io/download.html)
+   の `freedoom-0.13.0.zip` にある `freedoom1.wad` を `FREEDM1.WAD` にリネーム
+   してコピー。ほかの WAD のファイル名は [doc/usage.md](doc/usage.md)。
+3. `FDOOM98` フォルダを、サブフォルダごと PC-98 のハードディスクにコピー。
+
+| ファイル                               | 中身                                     |
+|----------------------------------------|------------------------------------------|
+| `FDOOM98.EXE`                          | 本体                                     |
+| `DOS32A.EXE`                           | DOS エクステンダ (DOS/32A for PC98)      |
+| `FD98.BAT` `FD9821.BAT` `FD386M.BAT`   | 起動バッチ                               |
+| `TEXT` `DATA` `LEVELS` `BENCH` `*.TCF` | 本体用データ (FastDoom に入っているもの) |
+| `README_orig.txt` `README_orig.jp`     | 元の FastDoom の説明と、その日本語訳     |
+| `LICENSE.TXT`                          | GPL v2 (FastDoom)                        |
+| `DOS32A.TXT`                           | DOS/32A のライセンス                     |
+
+## 使い方
+
+```
+CD C:\FDOOM98
+FDOOM98
+```
+
+画面モードを指定して起動するバッチもある (FPS を表示する)。
+
+| バッチ   | 画面                                              |
+|----------|---------------------------------------------------|
+| `FD98`   | 16 色 (どの機種でも使える)                        |
+| `FD9821` | PC-9821 の 256 色                                 |
+| `FD386M` | PC-386M/386P/486P の 64 色 (-256 をつければ256色) |
+
+`FD386M -potato` のように、解像度変更等のオプションがある。  
+オプションの一覧は [doc/usage.md](doc/usage.md)。
+
+## ライセンス
+
+FastDoom まま GPL v2 ([LICENSE](LICENSE))。  
+ビルド方法は [doc/build.md](doc/build.md)。
+
+`DOS32A.EXE` は [DOS/32A for PC98](https://github.com/tenk-a/dos32a)。  
+`FDOOM98.EXE` にも DOS/32A のスタブが入っている (`DOS32A.TXT`)。  
+Copyright (C) 1996-2006 by Narech K.  
+This product uses DOS/32 Advanced DOS Extender technology.
+
+## その他
+
+まだ詰めれる余地はあると思うけれど…
+
+PC9821 Ap3 (486 100MHz) は 2,30 台の FPS でまずまず。
+
+PC-386M (64色) 版で 1-3 FPS、ゲームになりませんでした。  
+縦横半分にして 4-6 FPS。
+potato (8ドット1色) にしても倍にもならず。  
+プレーンな VRAM で CPU が 386SX だし、
+何より C-Bus メモリ が遅いというのを実感。
+
+
+-----------------------------------------------------------------------------------------
 # FastDOOM
 Doom port for DOS, based on PCDoom by @nukeykt. The goal of this port is to make it as fast as possible for 386/486 personal computers.
 

@@ -14,7 +14,7 @@ cp FDM*.EXE PKG/
 cp FDSETUP.EXE PKG/
 cp FDSTART.EXE PKG/
 cp WAD/*.WAD PKG/
-cp README.txt PKG/
+cp README_orig.txt PKG/README.TXT
 cp synthgs.sbk PKG/
 cp MT32GM.MID PKG/
 cp FD.BAT PKG/

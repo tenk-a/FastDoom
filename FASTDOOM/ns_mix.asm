@@ -60,6 +60,7 @@ CODE_SYM_DEF MV_Mix8BitMono
         mov     edi,[_MV_MixDestination] ; Get the position to write to
 
         ; Number of samples to mix
+        mov     [_MV_MixPosition], ebp          ; position when nothing is mixed
         shr     ecx, 1 ; double sample count
         test    ecx, ecx
         je      short exit8M
@@ -119,6 +120,9 @@ apatch6:
         dec     ecx                             ; decrement count
         jnz     short mix8Mloop                 ; loop
 
+        mov     eax, [esp + 12]                 ; rate
+        sub     ebp, eax                        ; the next pair is already calculated,
+        sub     ebp, eax                        ; move the frac pointer back to it
         mov     [_MV_MixDestination], edi       ; Store the current write position
         mov     [_MV_MixPosition], ebp          ; return position
 exit8M:

@@ -52,6 +52,9 @@ if [ "$target" = "fdoom.exe" ]; then
 elif [ "$target" = "fdoomh.exe" ]; then
   buildopts="-dMODE_Y_HALF -dSCREENWIDTH=320 -dSCREENHEIGHT=100"
 
+elif [ "$target" = "fdoom98.exe" ]; then
+  buildopts="-dMODE_13H -dPC98"
+
 elif [ "$target" = "fdoomx.exe" ]; then
   buildopts="-dMODE_X -dSCREENWIDTH=320 -dSCREENHEIGHT=240"
 

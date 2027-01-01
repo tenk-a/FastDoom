@@ -448,6 +448,26 @@ void OutByte20h(unsigned char al);
     "out 0x20, al" \
     parm[al] nomemory;
 
+void OutByte00h(unsigned char al);
+#pragma aux OutByte00h = \
+    "out 0x00, al" \
+    parm[al] nomemory;
+
+unsigned char InByte41h(void);
+#pragma aux InByte41h = \
+    "in al, 0x41" \
+    value[al] modify[al] nomemory ;
+
+unsigned char InByte43h(void);
+#pragma aux InByte43h = \
+    "in al, 0x43" \
+    value[al] modify[al] nomemory ;
+
+void OutByte43h(unsigned char al);
+#pragma aux OutByte43h = \
+    "out 0x43, al" \
+    parm[al] nomemory;
+
 void OutByteA0h(unsigned char al);
 #pragma aux OutByteA0h = \
     "out 0xA0, al" \

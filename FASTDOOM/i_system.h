@@ -99,6 +99,15 @@ void I_CalculateFPS(void);
 
 // Wait for vertical retrace or pause a bit.
 void I_WaitSingleVBL(void);
+#if defined(PC98)
+#pragma aux I_WaitSingleVBL = \
+    "l1: in al, 0x60", \
+    "and al, 0x20", \
+    "jnz l1", \
+    "l2: in al, 0x60", \
+    "and al, 0x20", \
+    "jz l2" modify [al]
+#else
 #pragma aux I_WaitSingleVBL = \
     "mov dx, 0x3DA", \
     "l1: in al, dx", \
@@ -107,6 +116,7 @@ void I_WaitSingleVBL(void);
     "l2: in al, dx", \
     "and al, 0x08", \
     "jz l2" modify [al dx]
+#endif
 
 // Wait for CGA to be available
 void I_WaitCGA(void);

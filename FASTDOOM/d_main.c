@@ -92,6 +92,10 @@ boolean preload = false; /* preload all WAD lumps into RAM (-preload) */
 #include "i_vesa.h"
 #endif
 
+#if defined(PC98)
+#include "i_pc98.h"
+#endif
+
 //
 // D-DoomLoop()
 // Not a globally visible function,
@@ -574,7 +578,18 @@ extern byte demorecording;
 unsigned int frametime_position = 0;
 unsigned int *frametime;
 
+#if defined(PC98)
+static void D_DoomLoopBody(void);
+
 void D_DoomLoop(void)
+{
+    PC98_RunOnHotStack(D_DoomLoopBody);
+}
+
+static void D_DoomLoopBody(void)
+#else
+void D_DoomLoop(void)
+#endif
 {
     if (demorecording)
         G_BeginRecording();
@@ -614,6 +629,7 @@ void D_DoomLoop(void)
 
         S_UpdateSounds(); // move positional sounds
 
+#if !defined(PC98)
         switch (snd_MusicDevice) // check music track (looping)
         {
         case snd_CD:
@@ -623,6 +639,7 @@ void D_DoomLoop(void)
             S_CheckWAV();
             break;
         }
+#endif
         // Update display, next frame, with current state.
         // If we are in uncapped mode, TryRunTics handles all
         // frame updates since they may be interpolated. However,
@@ -669,6 +686,7 @@ void D_DoomLoopBenchmark(void)
 
         S_UpdateSounds(); // move positional sounds
 
+#if !defined(PC98)
         switch (snd_MusicDevice) // check music track (looping)
         {
         case snd_CD:
@@ -678,6 +696,7 @@ void D_DoomLoopBenchmark(void)
             S_CheckWAV();
             break;
         }
+#endif
 
         // Update display, next frame, with current state.
         D_Display();
@@ -828,11 +847,15 @@ void D_SetCursorPosition(int column, int row)
 {
     union REGS regs;
 
+#if defined(PC98)
+    printf("\x1b[%d;%dH", row + 1, column + 1);
+#else
     regs.h.dh = row;
     regs.h.dl = column;
     regs.h.ah = 2;
     regs.h.bh = 0;
     int386(0x10, &regs, &regs);
+#endif
 }
 
 //      print title for every printed line
@@ -841,6 +864,12 @@ char title[80];
 //
 // D_DrawTitle
 //
+#if defined(PC98)
+void D_DrawTitle(int fc)
+{
+    printf("%s\n", title);
+}
+#else
 void D_DrawTitle(int fc)
 {
     union REGS regs;
@@ -889,6 +918,7 @@ void D_DrawTitle(int fc)
     }
 
 }
+#endif
 
 void D_CheckFileSize(char *filename, long checksize1, long checksize2)
 {
@@ -1110,6 +1140,16 @@ void IdentifyVersion(void)
         I_Error(0);
     }
 
+#if defined(PC98)
+    if (num_wads == 0)
+    {
+        printf("No IWAD in the current folder. Put one of:");
+        for (i = 0; i < NUMIWADS; i++)
+            printf(" %s", iwads[i].name);
+        printf("\n");
+    }
+#endif
+
     LoadIWAD(selection);
 }
 
@@ -1210,6 +1250,9 @@ void D_DoomMain(void)
     I_GetCPU();
 
     I_GetProgFilePositionCache();
+#if defined(PC98)
+    PC98_CheckFiles();
+#endif
 
     printf(I_LoadTextProgram(0), FD_MODE_NAME);
 
@@ -1506,8 +1549,12 @@ void D_DoomMain(void)
         break;
     }
 
+#if defined(PC98)
+    printf("\x1b[2J");
+#else
     regs.w.ax = 3;
     int386(0x10, &regs, &regs);
+#endif
     if (complevel >= COMPLEVEL_ULTIMATE_DOOM)
         D_DrawTitle(8);
     else

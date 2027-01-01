@@ -31,6 +31,9 @@
 #include "p_local.h"
 #include "doomstat.h"
 #include "r_data.h"
+#if defined(PC98)
+#include "w_pc98.h"
+#endif
 
 //
 // Graphics.
@@ -257,6 +260,188 @@ void R_GenerateComposite(int texnum)
     Z_ChangeTag(block, PU_CACHE);
 }
 
+#if defined(PC98)
+//
+// Patch heads
+// R_Init only needs the size, the offsets and the column table of the patches.
+// They are read in WAD order and kept in a cache file (IWAD name + .PCF).
+// Wall patch: width, height, leftoffset, topoffset, column offsets (width)
+// Sprite: width, height, leftoffset, topoffset
+//
+#define HEAD_MAGIC 0x31464350
+#define HEAD_GROW 65536
+
+typedef struct
+{
+    int magic;
+    int key;
+    int size;
+} headfile_t;
+
+static int *headoffset; // headoffset[numlumps], -1 = none
+static byte *headdata;
+
+#define R_PatchHead(lump) ((short *)(headdata + headoffset[lump]))
+
+static int R_HeadKey(void)
+{
+    unsigned int key = numlumps;
+    int i;
+
+    for (i = 0; i < numlumps; i++)
+        key = (key << 5) + key + lumpinfo[i].position + (lumpinfo[i].size << 8);
+
+    return key;
+}
+
+static boolean R_ReadHeadFile(char *filename, byte *used, headfile_t *info)
+{
+    headfile_t file;
+    FILE *f;
+    int i;
+    int pos;
+
+    f = fopen(filename, "rb");
+    if (f == NULL)
+        return false;
+
+    if (fread(&file, sizeof(file), 1, f) != 1 || file.magic != info->magic || file.key != info->key || file.size <= 0)
+    {
+        fclose(f);
+        return false;
+    }
+
+    headdata = Z_MallocUnowned(file.size, PU_STATIC);
+    i = fread(headdata, file.size, 1, f);
+    fclose(f);
+
+    if (i == 1)
+    {
+        for (i = 0, pos = 0; i < numlumps && pos <= file.size; i++)
+        {
+            if (!used[i])
+                continue;
+            headoffset[i] = pos;
+            pos += 8;
+            if (used[i] == 1 && pos <= file.size)
+                pos += *(short *)(headdata + pos - 8) * 2;
+        }
+        if (i == numlumps && pos == file.size)
+            return true;
+    }
+
+    Z_Free(headdata);
+    return false;
+}
+
+static void R_BuildHeads(byte *used, headfile_t *info)
+{
+    int room = HEAD_GROW;
+    int pos = 0;
+    int width;
+    int i;
+    int j;
+    short *head;
+    int *columns;
+
+    headdata = Z_MallocUnowned(room, PU_STATIC);
+
+    for (i = 0; i < numlumps; i++)
+    {
+        if (!used[i])
+            continue;
+
+        if (!(i & 63))
+            printf(".");
+
+        if (pos + 8 > room)
+        {
+            room += HEAD_GROW;
+            headdata = Z_ReallocUnowned(headdata, room, PU_STATIC);
+        }
+
+        W_ReadLumpHead(i, headdata + pos, 8);
+        width = *(short *)(headdata + pos);
+
+        if (used[i] == 1)
+        {
+            while (pos + 8 + width * 4 > room)
+            {
+                room += HEAD_GROW;
+                headdata = Z_ReallocUnowned(headdata, room, PU_STATIC);
+            }
+
+            W_ReadLumpHead(i, headdata + pos, 8 + width * 4);
+            head = (short *)(headdata + pos + 8);
+            columns = (int *)head;
+            for (j = 0; j < width; j++)
+                head[j] = columns[j];
+        }
+
+        headoffset[i] = pos;
+        pos += 8;
+        if (used[i] == 1)
+            pos += width * 2;
+    }
+
+    info->size = pos;
+}
+
+static void R_InitHeads(short *patchlookup, int nummappatches)
+{
+    char filename[20];
+    char *extension;
+    headfile_t info;
+    byte *used;
+    FILE *f;
+    int i;
+    int last;
+
+    used = Z_MallocUnowned(numlumps, PU_STATIC);
+    memset(used, 0, numlumps);
+    headoffset = Z_MallocUnowned(numlumps * sizeof(*headoffset), PU_STATIC);
+    memset(headoffset, -1, numlumps * sizeof(*headoffset));
+
+    last = W_GetNumForName("S_END");
+    for (i = W_GetNumForName("S_START") + 1; i < last; i++)
+        used[i] = 2;
+    for (i = 0; i < nummappatches; i++)
+        if (patchlookup[i] >= 0)
+            used[patchlookup[i]] = 1;
+
+    strcpy(filename, iwadname);
+    extension = strrchr(filename, '.');
+    if (extension == NULL)
+        extension = filename + strlen(filename);
+    strcpy(extension, ".PCF");
+
+    info.magic = HEAD_MAGIC;
+    info.key = R_HeadKey();
+
+    if (!R_ReadHeadFile(filename, used, &info))
+    {
+        R_BuildHeads(used, &info);
+
+        // Works without the file too (write protected or full disk)
+        f = fopen(filename, "wb");
+        if (f != NULL)
+        {
+            i = fwrite(&info, sizeof(info), 1, f) == 1 && fwrite(headdata, info.size, 1, f) == 1;
+            if (fclose(f) || !i)
+                remove(filename);
+        }
+    }
+
+    Z_Free(used);
+}
+
+static void R_FreeHeads(void)
+{
+    Z_Free(headdata);
+    Z_Free(headoffset);
+}
+#endif
+
 //
 // R_GenerateLookup
 //
@@ -265,7 +450,11 @@ void R_GenerateLookup(int texnum)
     texture_t *texture;
     byte *patchcount; // patchcount[texture->width]
     texpatch_t *patch;
+#if defined(PC98)
+    short *head;
+#else
     patch_t *realpatch;
+#endif
     int x;
     int x1;
     int x2;
@@ -294,9 +483,15 @@ void R_GenerateLookup(int texnum)
          i < texture->patchcount;
          i++, patch++)
     {
+#if defined(PC98)
+        head = R_PatchHead(patch->patch);
+        x1 = patch->originx;
+        x2 = x1 + head[0];
+#else
         realpatch = W_CacheLumpNum(patch->patch, PU_CACHE);
         x1 = patch->originx;
         x2 = x1 + realpatch->width;
+#endif
 
         if (x1 < 0)
             x = 0;
@@ -309,7 +504,11 @@ void R_GenerateLookup(int texnum)
         {
             patchcount[x]++;
             collump[x] = patch->patch;
+#if defined(PC98)
+            colofs[x] = head[4 + x - x1] + 3;
+#else
             colofs[x] = realpatch->columnofs[x - x1] + 3;
+#endif
         }
     }
 
@@ -521,6 +720,10 @@ void R_InitTextures(void)
     if (maptex2)
         Z_Free(maptex2);
 
+#if defined(PC98)
+    R_InitHeads(patchlookup, nummappatches);
+#endif
+
     // Precalculate whatever possible.
     for (i = 0; i < numtextures; i++)
         R_GenerateLookup(i);
@@ -568,7 +771,11 @@ void R_InitFlats(void)
 void R_InitSpriteLumps(void)
 {
     int i;
+#if defined(PC98)
+    short *head;
+#else
     patch_t *patch;
+#endif
 
     firstspritelump = W_GetNumForName("S_START") + 1;
     lastspritelump = W_GetNumForName("S_END") - 1;
@@ -583,11 +790,21 @@ void R_InitSpriteLumps(void)
         if (!(i & 63))
             printf(".");
 
+#if defined(PC98)
+        head = R_PatchHead(firstspritelump + i);
+        spritewidth[i] = head[0] << FRACBITS;
+        spriteoffset[i] = head[2] << FRACBITS;
+        spritetopoffset[i] = head[3] << FRACBITS;
+#else
         patch = W_CacheLumpNum(firstspritelump + i, PU_CACHE);
         spritewidth[i] = patch->width << FRACBITS;
         spriteoffset[i] = patch->leftoffset << FRACBITS;
         spritetopoffset[i] = patch->topoffset << FRACBITS;
+#endif
     }
+#if defined(PC98)
+    R_FreeHeads();
+#endif
 }
 
 //
@@ -907,6 +1124,10 @@ void R_PrecacheLevel(void)
     char *flatpresent;
     char *texturepresent;
     char spritepresent[NUMSPRITES];
+#if defined(PC98)
+    byte *lumpmark;
+    int composite = 0;
+#endif
 
     int i;
     int j;
@@ -960,6 +1181,20 @@ void R_PrecacheLevel(void)
     //  a wall texture, with an episode dependend
     //  name.
     texturepresent[skytexture] = 1;
+
+#if defined(PC98)
+    // Read everything the level needs in one pass, in WAD order.
+    lumpmark = PC98_BeginPrecache();
+    for (i = 0; i < numtextures; i++)
+    {
+        if (!texturepresent[i])
+            continue;
+        composite += texturecompositesize[i];
+        for (j = 0; j < textures[i]->patchcount; j++)
+            lumpmark[textures[i]->patches[j].patch] = 1;
+    }
+    PC98_EndPrecache(composite);
+#endif
 
     for (i = 0; i < numtextures; i++)
     {

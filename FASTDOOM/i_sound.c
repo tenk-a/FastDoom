@@ -37,6 +37,9 @@
 #include "ns_music.h"
 #include "ns_cms.h"
 #include "ns_imfc.h"
+#if defined(PC98)
+#include "ns_pc98.h"
+#endif
 
 #include "options.h"
 
@@ -90,8 +93,10 @@ int I_GetSfxLumpNum(sfxinfo_t *sfx)
 
 void I_sndArbitrateCards(void)
 {
+#if !defined(PC98)
     byte gus, adlib, adlibfx, sb, midi, ensoniq, lpt, cmsfx, cmsmus, oplxlptmus, oplxlptsnd, audiocd, rs232midi, lptmidi, imfc, esfm;
     int dmxlump;
+#endif
 
     snd_SfxVolume = 127;
     snd_SfxDevice = snd_DesiredSfxDevice;
@@ -101,6 +106,10 @@ void I_sndArbitrateCards(void)
     //
     // check command-line parameters- overrides config file
     //
+#if defined(PC98)
+    snd_MusicDevice = snd_none;
+    snd_SfxDevice = PC98S_Detect();
+#endif
     if (M_CheckParm("-nosound"))
     {
         snd_MusicDevice = snd_SfxDevice = snd_none;
@@ -115,6 +124,7 @@ void I_sndArbitrateCards(void)
         snd_MusicDevice = snd_none;
     }
 
+#if !defined(PC98)
     //
     // figure out what i've got to initialize
     //
@@ -262,6 +272,7 @@ void I_sndArbitrateCards(void)
         CD_SetVolume(255);
         CD_Lock(LOCK);
     }
+#endif
 }
 
 //
@@ -283,6 +294,7 @@ void I_StartupSound(void)
 
     ASS_Init(SND_TICRATE, snd_MusicDevice, snd_SfxDevice);
 
+#if !defined(PC98)
     switch(snd_MidiDevice)
     {
         case midi_mt32:
@@ -325,6 +337,7 @@ void I_StartupSound(void)
         default:
             return;
     }
+#endif
 }
 //
 // I_ShutdownSound

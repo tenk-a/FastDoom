@@ -46,6 +46,10 @@
 #include "string.h"
 #include "i_file.h"
 
+#if defined(PC98)
+#include "ns_pc98.h"
+#endif
+
 // Current music/sfx card - index useless
 //  w/o a reference LUT in a sound module.
 extern int snd_MusicDevice;
@@ -106,6 +110,23 @@ int S_getChannel(void *origin, sfxinfo_t *sfxinfo);
 byte S_AdjustSoundParams(mobj_t *source, int *vol, int *sep);
 void S_StopChannel(int cnum);
 
+#if defined(PC98)
+void S_SetMusicVolume(int volume)
+{
+}
+
+void S_ChangeMusic(int musicnum, int looping)
+{
+}
+
+void S_PauseMusic(void)
+{
+}
+
+void S_ResumeMusic(void)
+{
+}
+#else
 void S_SetMusicVolumeCD(int volume)
 {
     CD_SetVolume(volume);
@@ -581,6 +602,8 @@ void S_ChangeMusic(int musicnum, int looping)
     }
 }
 
+#endif
+
 void S_StopChannel(int cnum)
 {
 
@@ -670,6 +693,7 @@ void S_SetSfxVolume(int volume)
     snd_SfxVolume = volume;
 }
 
+#if !defined(PC98)
 //
 // Stop and resume music, during game PAUSE.
 //
@@ -718,6 +742,7 @@ void S_ResumeMusic(void)
     }
 }
 
+#endif
 void S_StopSound(void *origin)
 {
     int cnum;
@@ -840,7 +865,11 @@ void S_StartSound(mobj_t *origin, byte sfx_id)
     // cache data if necessary
     if (!sfx->data)
     {
+#if defined(PC98)
+        sfx->data = PC98S_CacheSfx(sfx->lumpnum, PU_SOUND, NULL);
+#else
         sfx->data = (void *)W_CacheLumpNum(sfx->lumpnum, PU_SOUND);
+#endif
     }
 
     // Assigns the handle to one of the channels in the

@@ -29,3 +29,8 @@ ULTRASND/*
 
 #Disassembly
 DISASM
+
+#PC-98 link steps
+FASTDOOM/fdpad.lnk
+FASTDOOM/fdpad.log
+FASTDOOM/lesplit

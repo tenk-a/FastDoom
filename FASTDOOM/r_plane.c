@@ -50,14 +50,22 @@
 
 // Here comes the obnoxious "visplane".
 #define MAXVISPLANES 128
+#if defined(PC98)
+extern visplane_t visplanes[MAXVISPLANES];
+#else
 visplane_t visplanes[MAXVISPLANES];
+#endif
 visplane_t *lastvisplane;
 visplane_t *floorplane;
 visplane_t *ceilingplane;
 
 // ?
 #define MAXOPENINGS SCREENWIDTH * 64
+#if defined(PC98)
+extern short openings[MAXOPENINGS];
+#else
 short openings[MAXOPENINGS];
+#endif
 short *lastopening;
 
 //

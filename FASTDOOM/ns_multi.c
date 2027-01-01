@@ -198,7 +198,18 @@ void MV_PlayVoice(
     LL_SortedInsertion(&VoiceList, voice, prev, next, VoiceNode, priority);
 
     RestoreInterrupts(flags);
+
+#if defined(PC98)
+    PC98S_Wake();
+#endif
 }
+
+#if defined(PC98)
+int MV_Idle(void)
+{
+    return VoiceList.next == &VoiceList;
+}
+#endif
 
 /*---------------------------------------------------------------------
    Function: MV_StopVoice
@@ -237,6 +248,7 @@ void MV_ServiceVoc(
     VoiceNode *next;
     char *buffer;
 
+#if !defined(PC98)
     if (MV_DMAChannel >= 0)
     {
         // Get the currently playing buffer
@@ -244,6 +256,7 @@ void MV_ServiceVoc(
         MV_MixPage = (unsigned)(buffer - MV_MixBuffer[0]);
         MV_MixPage >>= MV_BuffShift;
     }
+#endif
 
     // Toggle which buffer we'll mix next
     MV_MixPage++;
@@ -286,6 +299,7 @@ void MV_ServiceVoc(
 int leftpage = -1;
 int rightpage = -1;
 
+#if !defined(PC98)
 void MV_ServiceGus(char **ptr, unsigned long *length)
 {
     if (leftpage == MV_MixPage)
@@ -312,6 +326,7 @@ void MV_ServiceRightGus(char **ptr, unsigned long *length)
     *length = MV_BufferSize;
 }
 
+#endif
 /*---------------------------------------------------------------------
    Function: MV_GetNextRawBlock
 
@@ -514,6 +529,10 @@ void MV_SetVoicePitch(VoiceNode *voice, unsigned long rate)
     case 44100:
         voice->RateScale = RateScale44100;
         voice->FixedPointBufferSize = FixedPointBufferSize44100;
+        break;
+    default:
+        voice->RateScale = (rate << 16) / MV_MixRate;
+        voice->FixedPointBufferSize = (voice->RateScale * MixBufferSize) - voice->RateScale;
     }
 }
 
@@ -634,6 +653,7 @@ int MV_SetMixMode(int numchannels)
 
     switch (MV_SoundCard)
     {
+#if !defined(PC98)
     case UltraSound:
         MV_MixMode = mode;
         break;
@@ -660,6 +680,7 @@ int MV_SetMixMode(int numchannels)
         MV_MixMode = GOLD_SetMixMode(mode);
         break;
 
+#endif
     case SoundSource:
     case Tandy3Voice:
     case PC1bit:
@@ -734,6 +755,7 @@ int MV_StartPlayback(
     // Start playback
     switch (MV_SoundCard)
     {
+#if !defined(PC98)
     case SoundBlaster:
     case Awe32:
         status = BLASTER_BeginBufferedPlayback(MV_MixBuffer[0],
@@ -842,6 +864,7 @@ int MV_StartPlayback(
         MV_MixRate = FX_MixRate;
         MV_DMAChannel = -1;
         break;
+#endif
     case PCPWM:
         PCSpeaker_PWM_BeginBufferedPlayback(MV_MixBuffer[0],
                                  TotalBufferSize, MV_NumberOfBuffers,
@@ -849,6 +872,7 @@ int MV_StartPlayback(
         MV_MixRate = PCSpeaker_PWM_SampleRate;
         MV_DMAChannel = -1;
         break;
+#if !defined(PC98)
     case CMS:
         CMS_BeginBufferedPlayback(MV_MixBuffer[0],
                                  TotalBufferSize, MV_NumberOfBuffers,
@@ -886,6 +910,7 @@ int MV_StartPlayback(
         MV_MixRate = FX_MixRate;
         MV_DMAChannel = -1;
         break;
+#endif
     }
 
     RateScale11025 = (11025 * 0x10000) / MV_MixRate;
@@ -917,6 +942,7 @@ void MV_StopPlayback(
     // Stop sound playback
     switch (MV_SoundCard)
     {
+#if !defined(PC98)
     case SoundBlaster:
     case Awe32:
         BLASTER_StopPlayback();
@@ -945,9 +971,11 @@ void MV_StopPlayback(
     case PC1bit:
         PCSpeaker_StopPlayback();
         break;
+#endif
     case PCPWM:
         PCSpeaker_PWM_StopPlayback();
         break;
+#if !defined(PC98)
     case CMS:
         CMS_StopPlayback();
         break;
@@ -968,6 +996,7 @@ void MV_StopPlayback(
     case GOLD:
         GOLD_StopPlayback();
         break;
+#endif
     }
 
     // Make sure all callbacks are done.
@@ -1195,6 +1224,7 @@ int MV_Init(
 
     MV_SetReverseStereo(FALSE);
 
+#if !defined(PC98)
     // Check for SB Pro reverse stereo
     if ((soundcard == SoundBlaster) || (soundcard == Awe32))
     {
@@ -1205,6 +1235,7 @@ int MV_Init(
         }
     }
 
+#endif
     // Note: The sound card is already initialized by FX_SetupCard()
     // or FX_SetupSoundBlaster() before FX_Init()/MV_Init() is called.
     // Do NOT re-initialize here to avoid shutdown+reinit cycle.
@@ -1275,6 +1306,7 @@ int MV_Shutdown(
     // Shutdown the sound card
     switch (MV_SoundCard)
     {
+#if !defined(PC98)
     case UltraSound:
         GUSWAVE_Shutdown();
         break;
@@ -1303,9 +1335,11 @@ int MV_Shutdown(
     case PC1bit:
         PCSpeaker_Shutdown();
         break;
+#endif
     case PCPWM:
         PCSpeaker_PWM_Shutdown();
         break;
+#if !defined(PC98)
     case CMS:
         CMS_Shutdown();
         break;
@@ -1326,6 +1360,7 @@ int MV_Shutdown(
     case GOLD:
         GOLD_Shutdown();
         break;
+#endif
     }
 
     RestoreInterrupts(flags);

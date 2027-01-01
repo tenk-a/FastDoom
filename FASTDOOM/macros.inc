@@ -10,6 +10,15 @@
     global _%1
     _%1:
   %endmacro
+%elifdef HOT_SEGMENT
+  %define BEGIN_CODE_SECTION segment HOT_TEXT public align=4 class=CODE USE32
+  %define BEGIN_DATA_SECTION segment HOT_DATA public align=4 class=FAR_DATA USE32
+  %define CONTINUE_CODE_SECTION segment HOT_TEXT
+  %define CONTINUE_DATA_SECTION segment HOT_DATA
+  %macro CODE_SYM_DEF 1
+    global %1_
+    %1_:
+  %endmacro
 %else ; Watcom
   %define BEGIN_CODE_SECTION segment _TEXT public align=4 class=CODE USE32
   %define BEGIN_DATA_SECTION segment _DATA public align=4 class=DATA USE32

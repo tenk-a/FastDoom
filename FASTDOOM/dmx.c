@@ -38,6 +38,9 @@
 #include "z_zone.h"
 
 #include "i_file.h"
+#if defined(PC98)
+#include "ns_pwm.h"
+#endif
 
 typedef struct
 {
@@ -58,6 +61,7 @@ int pcshandle = 0;
 
 fx_blaster_config dmx_blaster;
 
+#if !defined(PC98)
 void *mus_data = NULL;
 char *mid_data = NULL;
 
@@ -412,6 +416,7 @@ void MUS_PlaySong(int handle, int volume)
     MUSIC_SetVolume(volume);
 }
 
+#endif
 unsigned short *divisors;
 
 int SFX_PlayPatch(void *vdata, int sep, int vol)
@@ -479,6 +484,33 @@ void SFX_SetOrigin(int handle, int sep, int vol)
     MV_SetVoiceVolume(voice, vol * 2, Div63((254 - sep) * vol), Div63((sep)*vol));
 }
 
+#if defined(PC98)
+void ASS_Init(int rate, int mdev, int sdev)
+{
+    if (sdev == snd_PC)
+    {
+        if (divisors == NULL)
+            divisors = (unsigned short *)I_ReadBinaryStatic("DATA\\PCSPK.BIN", 256);
+        PCFX_Init();
+        PCFX_SetTotalVolume(255);
+    }
+    else if (sdev == snd_PCPWM)
+    {
+        PCSpeaker_PWM_Init(PCPWM);
+        if (MV_Init(PCPWM, PCSpeaker_PWM_SampleRate, numChannels, 2) != MV_Ok)
+            I_Error(16, MV_Error);
+        MV_SetVolume(255);
+        if (reverseStereo)
+            MV_ReverseStereo();
+    }
+}
+
+void ASS_DeInit(void)
+{
+    MV_Shutdown();
+    PCFX_Shutdown();
+}
+#else
 void GF1_SetMap(void *data, int len)
 {
     FILE *ini = fopen("ULTRAMID.INI", "wb");
@@ -776,3 +808,4 @@ int ENS_Detect(void)
 {
     return SOUNDSCAPE_FindCard() == 0;
 }
+#endif

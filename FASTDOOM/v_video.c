@@ -48,6 +48,9 @@ byte screen4[SCREENWIDTH * SBARHEIGHT];
 #endif
 
 #if defined(USE_BACKBUFFER)
+#if defined(PC98)
+#include "hotseg.h"
+#endif
 byte backbuffer[SCREENWIDTH * SCREENHEIGHT];
 #endif
 
